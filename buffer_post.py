@@ -256,12 +256,12 @@ def cmd_add(args: argparse.Namespace) -> None:
     if args.service == "instagram":
         if not args.image_url:
             sys.exit("instagram требует --image-url (публичный URL картинки)")
-        payload["assets"] = [{"image": {"url": args.image_url}}]
+        payload["assets"] = [{"image": {"url": u}} for u in args.image_url]
         payload["metadata"] = {"instagram": {"type": "post", "shouldShareToFeed": True}}
     if args.service == "pinterest":
         if not args.image_url:
             sys.exit("pinterest требует --image-url (публичный URL картинки)")
-        payload["assets"] = [{"image": {"url": args.image_url}}]
+        payload["assets"] = [{"image": {"url": args.image_url[0]}}]
         # title берём из первой строки текста; борд — первый в канале
         title = text.splitlines()[0].strip()[:100] if text else ""
         board_id = args.pin_board_id
@@ -293,17 +293,19 @@ def cmd_add(args: argparse.Namespace) -> None:
     print(f"В очереди: id={post['id']} dueAt={post.get('dueAt') or 'по расписанию канала'} ({size} символов)")
 
     # трекинг медиа: IG/Pinterest-картинки на master-jenya.com удалим после публикации
-    if args.service in ("instagram", "pinterest") and args.image_url \
-            and "master-jenya.com/wp-content/uploads" in args.image_url:
-        track = {}
-        try:
-            with open(TRACK_FILE, encoding="utf-8") as fh:
-                track = json.load(fh)
-        except (FileNotFoundError, json.JSONDecodeError):
-            pass
-        track[post["id"]] = {"url": args.image_url, "service": args.service, "account": account}
-        with open(TRACK_FILE, "w", encoding="utf-8") as fh:
-            json.dump(track, fh, ensure_ascii=False, indent=2)
+    if args.service in ("instagram", "pinterest") and args.image_url:
+        wp_urls = [u for u in args.image_url if "master-jenya.com/wp-content/uploads" in u]
+        if wp_urls:
+            track = {}
+            try:
+                with open(TRACK_FILE, encoding="utf-8") as fh:
+                    track = json.load(fh)
+            except (FileNotFoundError, json.JSONDecodeError):
+                pass
+            track[post["id"]] = {"url": wp_urls[0], "urls": wp_urls,
+                                 "service": args.service, "account": account}
+            with open(TRACK_FILE, "w", encoding="utf-8") as fh:
+                json.dump(track, fh, ensure_ascii=False, indent=2)
 
 
 def cmd_cleanup_ig(args: argparse.Namespace) -> None:
@@ -374,7 +376,9 @@ def main() -> None:
     p_a.add_argument("--dry-run", action="store_true")
     p_a.add_argument("--allow-no-link", action="store_true")
     p_a.add_argument("--channel-id", help="если каналов с этим service несколько")
-    p_a.add_argument("--image-url", help="обязательно для instagram/pinterest: публичный URL картинки")
+    p_a.add_argument("--image-url", action="append",
+                     help="обязательно для instagram/pinterest: публичный URL картинки; "
+                          "несколько --image-url = карусель в Instagram")
     p_a.add_argument("--pin-board-id", help="pinterest: serviceId борда (по умолчанию — первый борд канала)")
     add_account(p_a)
     p_a.set_defaults(func=cmd_add)
