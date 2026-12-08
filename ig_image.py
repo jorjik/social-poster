@@ -71,6 +71,56 @@ def flat_background() -> bytes:
     return buf.getvalue()
 
 
+def stat_card(kicker: str, stat: str, subtitle: str, footer: str) -> bytes:
+    """Макет под цифру: кикер сверху, огромная цифра, подпись, подвал."""
+    W, H = 1080, 1350
+    seed = Image.new("RGB", (1, 2))
+    seed.putpixel((0, 0), (18, 56, 44))
+    seed.putpixel((0, 1), (5, 13, 24))
+    img = seed.resize((W, H), getattr(Image, "Resampling", Image).BILINEAR).convert("RGB")
+    draw = ImageDraw.Draw(img, "RGBA")
+    for off in range(-H, W, 84):
+        draw.line([(off, 0), (off + H, H)], fill=(255, 255, 255, 14), width=2)
+
+    accent = (41, 211, 154, 255)
+    white = (255, 255, 255, 255)
+    muted = (168, 196, 186, 255)
+    pad = 96
+
+    # верхняя плашка
+    draw.rectangle([pad, pad, pad + 84, pad + 10], fill=accent)
+    if kicker:
+        kf = ImageFont.truetype(FONT_PATH, 40)
+        draw.text((pad, pad + 42), kicker.upper(), font=kf, fill=muted)
+
+    # гигантская цифра по центру вертикали
+    if stat:
+        sf = ImageFont.truetype(FONT_PATH, 420)
+        sw = draw.textlength(stat, font=sf)
+        while sw > W - 2 * pad:
+            sf = ImageFont.truetype(FONT_PATH, sf.size - 20)
+            sw = draw.textlength(stat, font=sf)
+        draw.text(((W - sw) / 2, H * 0.30), stat, font=sf, fill=accent)
+
+    if subtitle:
+        tf = ImageFont.truetype(FONT_PATH, 76)
+        lines = wrap_text(draw, subtitle, tf, int(W * 0.84))
+        y = H * 0.62
+        for line in lines:
+            draw.text(((W - draw.textlength(line, font=tf)) / 2, y), line, font=tf, fill=white)
+            y += int(tf.size * 1.22)
+
+    if footer:
+        draw.line([(pad, H - pad - 74), (W - pad, H - pad - 74)], fill=(255, 255, 255, 60), width=2)
+        ff = ImageFont.truetype(FONT_PATH, 40)
+        for line in wrap_text(draw, footer, ff, int(W * 0.84)):
+            draw.text(((W - draw.textlength(line, font=ff)) / 2, H - pad - 56), line,
+                      font=ff, fill=muted)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def gen_image_safe(prompt: str) -> bytes:
     """AI-картинка, при недоступности модели — плоский фон (не падать)."""
     try:
@@ -187,8 +237,12 @@ if __name__ == "__main__":
     title = kwargs.get("title")
     subtitle = kwargs.get("subtitle")
     color = kwargs.get("title-color", "#FFFFFF")
-    png = gen_image_safe(prompt)
-    if title or subtitle:
-        png = overlay_text(png, title or "", subtitle or "", color)
+    if kwargs.get("layout") == "stat":
+        png = stat_card(kwargs.get("kicker", ""), kwargs.get("stat", ""),
+                        kwargs.get("subtitle", ""), kwargs.get("footer", ""))
+    else:
+        png = gen_image_safe(prompt)
+        if title or subtitle:
+            png = overlay_text(png, title or "", subtitle or "", color)
     url = upload_to_wp(png, slug)
     print(url)
