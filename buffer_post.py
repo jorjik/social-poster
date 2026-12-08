@@ -229,6 +229,8 @@ def cmd_queue(args: argparse.Namespace) -> None:
 
 def cmd_add(args: argparse.Namespace) -> None:
     account = args.account or 1
+    if args.service == "twitter":  # привычный синоним "x"
+        args.service = "x"
     with open(args.text_file, encoding="utf-8") as fh:
         text = fh.read().strip()
     if not text:
@@ -370,7 +372,7 @@ def main() -> None:
     p_q.set_defaults(func=cmd_queue)
 
     p_a = sub.add_parser("add", help="положить пост в очередь")
-    p_a.add_argument("--service", required=True, choices=sorted(LIMITS))
+    p_a.add_argument("--service", required=True, choices=sorted(set(LIMITS) | {"twitter"}))
     p_a.add_argument("--text-file", required=True)
     p_a.add_argument("--due-at", help="ISO 8601 UTC, иначе слот канала по умолчанию")
     p_a.add_argument("--dry-run", action="store_true")
