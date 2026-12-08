@@ -56,6 +56,31 @@ def gen_image(prompt: str) -> bytes:
     return base64.b64decode(b64)
 
 
+def flat_background() -> bytes:
+    """Фон без AI-модели: вертикальный градиент + диагональная сетка."""
+    W, H = 1080, 1350
+    seed = Image.new("RGB", (1, 2))
+    seed.putpixel((0, 0), (16, 48, 38))
+    seed.putpixel((0, 1), (6, 15, 26))
+    img = seed.resize((W, H), getattr(Image, "Resampling", Image).BILINEAR)
+    draw = ImageDraw.Draw(img, "RGBA")
+    for off in range(-H, W, 84):
+        draw.line([(off, 0), (off + H, H)], fill=(255, 255, 255, 16), width=2)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def gen_image_safe(prompt: str) -> bytes:
+    """AI-картинка, при недоступности модели — плоский фон (не падать)."""
+    try:
+        return gen_image(prompt)
+    except Exception as exc:  # noqa: BLE001 — 404 модели, таймаут, лимит
+        print(f"[ig_image] модель недоступна ({exc.__class__.__name__}: {exc}); "
+              f"использую плоский фон", file=sys.stderr)
+        return flat_background()
+
+
 def wrap_text(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> list:
     words = text.split()
     lines, cur = [], ""
@@ -162,7 +187,7 @@ if __name__ == "__main__":
     title = kwargs.get("title")
     subtitle = kwargs.get("subtitle")
     color = kwargs.get("title-color", "#FFFFFF")
-    png = gen_image(prompt)
+    png = gen_image_safe(prompt)
     if title or subtitle:
         png = overlay_text(png, title or "", subtitle or "", color)
     url = upload_to_wp(png, slug)
