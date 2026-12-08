@@ -64,18 +64,24 @@
 - П8 Почему спокойно: один контакт на весь проект, соблюдаю сроки, держу в курсе,
   без передачи менеджеру.
 
-## Публикация
+## Публикация: раз в неделю во все сети
 
-Ротация каналов по номеру ISO-недели, один пост в неделю:
+Один запуск = один угол = 4 поста, отдельный текст под каждую сеть:
 
-| неделя % 4 | канал | команда add |
+| сеть | команда add | лимит |
 |---|---|---|
-| 0 | linkedin (evgeniy-gribkov) | `--service linkedin --account 2` |
-| 1 | threads (globalmarinbiz) | `--service threads --account 1` |
-| 2 | instagram (master_jenya) | `--service instagram --account 1 --image-url <url>` |
-| 3 | twitter (ezodoc) | `--service twitter --account 2` |
+| LinkedIn (evgeniy-gribkov) | `--service linkedin --account 2` | 3000 символов, писать 600-1200 |
+| Threads (globalmarinbiz) | `--service threads --account 1` | 500 байт UTF-8 |
+| Instagram (master_jenya) | `--service instagram --account 1 --image-url <url>` | 2200 символов плюс картинка |
+| X (ezodoc) | `--service twitter --account 2` | 280 символов со ссылкой |
 
-Threads evgeniy.mayatnik (эзотерика, #2) не использовать никогда.
-Лимиты: LinkedIn 3000 символов, Threads 500 байт UTF-8, X 280 символов
-(ссылка считается за 23), Instagram 2200 символов плюс обязательная картинка
-через `/root/social-poster/ig_image.py "промпт" --slug ... --title "..." --subtitle "..."`.
+- Все четыре в один день, ближайшие 12:00 по Киеву (10:00 UTC).
+- Одинаковый смысл, разные тексты: LinkedIn разворачивает механику и цифры,
+  Threads бьёт одной мыслью, X в одну строку, Instagram пишет caption к карточке.
+- Threads evgeniy.mayatnik (эзотерика, #2) не использовать никогда.
+- Если в какой-то из четырёх сетей пост про партнёрку уже стоит или вышел на этой
+  ISO-неделе, эту сеть пропускаем в текущем запуске, остальные ставим.
+- Картинка для Instagram: `ig_image.py x --layout stat --slug partners-<неделя>
+  --kicker "Партнёрская программа" --stat "<цифра>" --subtitle "<выгода>"
+  --footer "master-jenya.com/ru/partners"`. Цифра под угол: 25% / B2B / 1 раз.
+
